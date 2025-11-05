@@ -9,8 +9,8 @@ const PORT = process.env.PORT || 3000;
 const app = express();
 const prisma = new PrismaClient();
 
-// Configure multer for file upload
-const upload = multer({ dest: "uploads/" });
+// Configure multer for file upload (use memory storage for Vercel)
+const upload = multer({ storage: multer.memoryStorage() });
 
 app.use(express.json());
 
@@ -28,8 +28,8 @@ app.post("/upload", upload.single("file"), async (req, res) => {
                         });
                 }
 
-                // Read the Excel file
-                const workbook = XLSX.readFile(req.file.path);
+                // Read the Excel file from buffer (memory)
+                const workbook = XLSX.read(req.file.buffer, { type: 'buffer' });
                 const sheetName = workbook.SheetNames[0];
                 const worksheet = workbook.Sheets[sheetName];
                 const data = XLSX.utils.sheet_to_json(worksheet);
@@ -53,10 +53,6 @@ app.post("/upload", upload.single("file"), async (req, res) => {
                                 errors.push({ row, error: error.message });
                         }
                 }
-
-                // Clean up uploaded file
-                const fs = require("fs");
-                fs.unlinkSync(req.file.path);
 
                 res.json({
                         success: true,
